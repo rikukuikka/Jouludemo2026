@@ -8,7 +8,8 @@
 ;  lumihiutaleita. Hiutaleen "kärki" on spriten alin keskimmäinen
 ;  pikseli (sarake 3, rivi 7). Kun kärki osuu tekstiin, lumeen tai
 ;  alalaitaan, sprite vapautuu ja tilalle jää valkoinen 3x3-plusmerkki,
-;  jonka alin pikseli on kärjen kohdalla.
+;  jonka alin pikseli on kärjen kohdalla. Sivuhaarojen alle jäävät
+;  mustat pikselit täytetään, joten lumeen ei jää reikiä.
 ; =====================================================================
 
 ; ---- Säädettävät arvot ----------------------------------------------
@@ -22,6 +23,8 @@ VALUMA:         equ 0           ; 0 = lumi jää tarkalleen osumakohtaan
                                 ; 1-8 = lumi valuu enintään näin monta pikseliä
                                 ; alaspäin viistoon, jolloin syntyy kinoksia
                 endif
+TAYTTO:         equ 8           ; plussan haaran alta täytetään enintään näin monta
+                                ; pikseliä; syvemmän kuopan päälle ei tule haaraa
 LUMIRAJA:       equ 64          ; kun lumi yltää tälle riville, alkaa alusta
                                 ; (jaollinen 8:lla, kuun alareunan alapuolella)
 
@@ -299,11 +302,19 @@ osuma:          ld a,e
                 cp LUMIRAJA+2           ; plussa yltää kaksi riviä ylemmäs
                 jp c,aloita             ; ruutu täynnä lunta, alusta
                 ld a,(PIKSELEITA)
-                cp JONOKOKO-4           ; mahtuuko plussa vielä jonoon?
+                cp JONOKOKO-2*TAYTTO-4 ; mahtuuko plussa vielä jonoon?
                 ret nc                  ; ei, hiutale odottaa seuraavaan ruutuun
                 ld a,VALUMA
                 or a
                 call nz,valuta
+pohjaan:        ld a,e                  ; valunut hiutale putoaa vielä pohjaan asti,
+                cp 191                  ; ettei se jää ilmaan roikkumaan
+                jr z,pohjalla
+                inc e
+                call pikseli
+                jr z,pohjaan
+                dec e
+pohjalla:
                 ld (ix+H_TILA),0        ; sprite vapautuu
 
 ; Plusmerkki, jonka alin pikseli on kärjen kohdalla (D = sarake, E = rivi)
@@ -314,10 +325,10 @@ osuma:          ld a,e
                 or a
                 jr z,plus1              ; ruudun vasen reuna
                 dec d
-                call valkaise
+                call haara
                 inc d
 plus1:          inc d
-                call nz,valkaise        ; 0 = ruudun oikea reuna
+                call nz,haara           ; 0 = ruudun oikea reuna
                 dec d
                 dec e                   ; ylin
 ; Valkaisee pikselin D,E varjossa ja vie sen jonoon. DE säilyy.
@@ -343,6 +354,36 @@ valkaise:
                 ld (JONOLOPPU),hl
                 ld hl,PIKSELEITA
                 inc (hl)
+                pop de
+                ret
+
+; Plussan sivuhaara (D = sarake, E = rivi) ja sen alla oleva tyhjä
+; seuraavaan valkoiseen tai alalaitaan asti. DE säilyy.
+haara:
+                push de
+                ld b,TAYTTO+1
+haara1:         push bc
+                call pikseli
+                pop bc
+                jr nz,haara2            ; E = ylin valkoinen rivi
+                inc e
+                ld a,e
+                cp 192
+                jr z,haara2             ; alalaita
+                djnz haara1
+                pop de                  ; liian syvä, ei haaraa
+                ret
+haara2:         ld a,e
+                pop de
+                sub e
+                ret z                   ; haaran kohta on jo valkoinen
+                ld b,a
+                push de
+haara3:         push bc
+                call valkaise
+                pop bc
+                inc e
+                djnz haara3
                 pop de
                 ret
 
