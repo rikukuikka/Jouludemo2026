@@ -2,9 +2,9 @@
 ;  JOULUDEMO - lumisade MSX1:lle (Screen 2, 16 kt ROM)
 ;
 ;  Kääntö:   make  (sjasmplus --raw=jouludemo.rom jouludemo.asm)
-;  Ajo:      make run, tai make run-kinokset (lumi valuu kinoksiksi)
+;  Ajo:      make run
 ;
-;  Kuu ja teksti ovat taustagrafiikkaa, joten kaikki 32 spriteä ovat
+;  Kuu, tähdet ja teksti ovat taustagrafiikkaa, joten kaikki 32 spriteä ovat
 ;  lumihiutaleita. Hiutaleen "kärki" on spriten alin keskimmäinen
 ;  pikseli (sarake 3, rivi 7). Kun kärki osuu tekstiin, lumeen tai
 ;  alalaitaan, sprite vapautuu ja tilalle jää valkoinen 3x3-plusmerkki,
@@ -16,13 +16,8 @@
 NOPEUS:         equ 1           ; ruutupäivityksiä yhtä pikseliä kohti (1 = nopein)
 SPRITEVALI:     equ 6           ; uusi hiutale näin monen pikselin välein
                                 ; 192 riviä / 32 spriteä = 6 on tihein tasainen väli
-                ifdef KINOKSET  ; sjasmplus -DKINOKSET
-VALUMA:         equ 4
-                else
-VALUMA:         equ 0           ; 0 = lumi jää tarkalleen osumakohtaan
-                                ; 1-8 = lumi valuu enintään näin monta pikseliä
-                                ; alaspäin viistoon, jolloin syntyy kinoksia
-                endif
+VALUMA:         equ 4           ; lumi valuu enintään näin monta pikseliä alaspäin
+                                ; viistoon, jolloin syntyy kinoksia (0 = ei valu)
 TAYTTO:         equ 8           ; plussan haaran alta täytetään enintään näin monta
                                 ; pikseliä; syvemmän kuopan päälle ei tule haaraa
 TEKSTIVARI:     equ 8           ; tekstin väri aluksi (8 = punainen, 15 = valkoinen);
@@ -34,6 +29,7 @@ LUMIRAJA:       equ 64          ; kun lumi yltää tälle riville, alkaa alusta
 DISSCR:         equ 0041h
 ENASCR:         equ 0044h
 WRTVDP:         equ 0047h
+WRTVRM:         equ 004Dh
 FILVRM:         equ 0056h
 LDIRVM:         equ 005Ch
 INIGRP:         equ 0072h
@@ -177,6 +173,26 @@ kuu1:           push bc
                 inc d
                 pop bc
                 djnz kuu1
+
+; Tähdet piirretään vain VRAMiin, ei varjoon. Siksi hiutaleet putoavat
+; niiden ohi, ja nouseva lumi peittää ne.
+                ld hl,tahdet
+                ld b,TAHTIA
+tahti1:         ld d,(hl)               ; sarake
+                inc hl
+                ld e,(hl)               ; rivi
+                inc hl
+                push hl
+                push bc
+                call pikseli            ; HL = varjo-osoite, C = bitti
+                ld a,h
+                sub VARJOSIVU           ; varjo-osoite -> VRAM-osoite
+                ld h,a
+                ld a,c
+                call WRTVRM
+                pop bc
+                pop hl
+                djnz tahti1
 
                 ld hl,teksti
                 ld de,VKUVIOT+TEKSTIRIVI*256
@@ -655,6 +671,19 @@ spritekuviot:
                 db 01010100b
                 db 00101000b
                 db 00010000b
+
+; Tähdet: sarake, rivi. Kuun ja tekstin alueelle ei saa laittaa, eikä
+; kahta tähteä samaan 8 pikselin pätkään.
+tahdet:
+                db 189,  7, 107, 21, 131, 25, 205, 26
+                db 175, 27,  83, 28, 225, 33, 218, 50
+                db 104, 56, 240, 58, 199, 61, 168, 62
+                db 140, 66,  72, 74, 210, 76, 178, 81
+                db 249, 82,  84, 90, 124, 96,  23, 97
+                db 235, 99, 211,100, 186,102,  87,108
+                db 151,108, 116,123,  87,126, 213,129
+                db 249,129,  27,130, 141,131,  70,134
+TAHTIA:         equ ($-tahdet)/2
 
 ; Kuu, 48x48 pikseliä
 KUURIVI:        equ 1

@@ -1,7 +1,6 @@
-ASM      = sjasmplus
-SOURCE   = jouludemo.asm
-TARGET   = jouludemo.rom
-KINOKSET = jouludemo-kinokset.rom
+ASM    = sjasmplus
+SOURCE = jouludemo.asm
+TARGET = jouludemo.rom
 
 # openMSX:n sijainti: Windowsissa oletusasennuspolku, muualla PATHista.
 # Vaihda komentoriviltä, esim. make run OPENMSX=/polku/openmsx
@@ -12,22 +11,15 @@ OPENMSX ?= openmsx
 endif
 OPENMSX_FLAGS ?= -machine C-BIOS_MSX1
 
-.PHONY: all run run-kinokset clean
+.PHONY: all run clean
 
-all: $(TARGET) $(KINOKSET)
+all: $(TARGET)
 
 $(TARGET): $(SOURCE)
 	$(ASM) --raw=$@ $<
 
-# Sama lähdekoodi, mutta lumi valuu kinoksiksi
-$(KINOKSET): $(SOURCE)
-	$(ASM) -DKINOKSET --raw=$@ $<
-
 run: $(TARGET)
 	"$(OPENMSX)" $(OPENMSX_FLAGS) -cart $<
 
-run-kinokset: $(KINOKSET)
-	"$(OPENMSX)" $(OPENMSX_FLAGS) -cart $<
-
 clean:
-	rm -f $(TARGET) $(KINOKSET)
+	rm -f $(TARGET)
