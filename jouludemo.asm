@@ -1,8 +1,8 @@
 ; =====================================================================
 ;  JOULUDEMO - lumisade MSX1:lle (Screen 2, 16 kt ROM)
 ;
-;  Kääntö:   pasmo jouludemo.asm jouludemo.rom
-;  Ajo:      openmsx -machine C-BIOS_MSX1 -cart jouludemo.rom
+;  Kääntö:   make  (sjasmplus --raw=jouludemo.rom jouludemo.asm)
+;  Ajo:      make run, tai make run-kinokset (lumi valuu kinoksiksi)
 ;
 ;  Kuu ja teksti ovat taustagrafiikkaa, joten kaikki 32 spriteä ovat
 ;  lumihiutaleita. Hiutaleen "kärki" on spriten alin keskimmäinen
@@ -14,9 +14,13 @@
 NOPEUS:         equ 1           ; ruutupäivityksiä yhtä pikseliä kohti (1 = nopein)
 SPRITEVALI:     equ 6           ; uusi hiutale näin monen pikselin välein
                                 ; 192 riviä / 32 spriteä = 6 on tihein tasainen väli
+                ifdef KINOKSET  ; sjasmplus -DKINOKSET
+VALUMA:         equ 4
+                else
 VALUMA:         equ 0           ; 0 = lumi jää tarkalleen osumakohtaan
                                 ; 1-8 = lumi valuu enintään näin monta pikseliä
                                 ; alaspäin viistoon, jolloin syntyy kinoksia
+                endif
 LUMIRAJA:       equ 64          ; kun lumi yltää tälle riville, alkaa alusta
                                 ; (jaollinen 8:lla, kuun alareunan alapuolella)
 
