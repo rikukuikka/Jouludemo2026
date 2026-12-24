@@ -213,6 +213,36 @@ tahti1:         ld d,(hl)               ; sarake
                 ld bc,TEKSTIKORKEUS*256
                 ldir
 
+; Valmis kinos tekstin alle: sekä varjoon että VRAMiin, joten uusi lumi
+; kasautuu sen päälle.
+                ld hl,kinos
+                ld d,0                  ; sarake
+kinos1:         ld e,(hl)               ; kinoksen ylin rivi
+                inc hl
+                push hl
+kinos2:         call pikseli            ; HL = varjo-osoite, C = bitti
+                ld a,(hl)
+                or c
+                ld (hl),a
+                ld c,a
+                ld a,h
+                sub VARJOSIVU           ; varjo-osoite -> VRAM-osoite
+                ld h,a
+                ld a,c
+                call WRTVRM
+                ld a,h
+                add a,VVARIT/256
+                ld h,a
+                ld a,0F1h               ; pätkä punaisesta valkoiseksi
+                call WRTVRM
+                inc e
+                ld a,e
+                cp 192
+                jr nz,kinos2
+                pop hl
+                inc d
+                jr nz,kinos1
+
                 call rakenna_attr
                 call vie_vram
                 call ENASCR
@@ -684,6 +714,26 @@ tahdet:
                 db 151,108, 116,123,  87,126, 213,129
                 db 249,129,  27,130, 141,131,  70,134
 TAHTIA:         equ ($-tahdet)/2
+
+; Valmiin kinoksen ylin rivi joka sarakkeessa. Kinos ei saa yltää samaan
+; 8 pikselin pätkään tekstin kanssa, koska pätkä muuttuisi valkoiseksi.
+kinos:
+                db 176,176,176,176,176,176,176,176,176,176,176,177,177,177,177,177
+                db 177,177,177,177,177,178,178,178,178,178,177,178,178,178,179,179
+                db 179,180,180,180,181,181,181,182,182,182,182,182,182,182,182,182
+                db 182,182,182,182,182,182,182,182,182,181,181,181,180,180,180,180
+                db 180,180,180,180,181,181,181,181,181,181,181,181,181,181,181,181
+                db 181,181,181,181,181,180,180,180,180,179,179,179,179,178,178,178
+                db 178,178,178,177,177,177,177,177,177,177,177,177,177,177,177,177
+                db 177,177,178,178,178,178,179,179,179,180,180,180,181,181,181,182
+                db 182,182,182,182,182,182,182,182,182,181,181,181,180,180,180,180
+                db 180,179,179,179,178,178,178,177,177,177,176,176,176,176,177,177
+                db 177,177,178,178,178,179,179,179,180,180,180,180,181,181,181,181
+                db 182,182,182,182,182,182,182,182,182,182,182,182,182,182,182,182
+                db 181,181,181,181,181,181,180,180,180,180,180,180,180,180,180,180
+                db 180,180,180,180,180,180,180,180,180,180,180,180,180,180,180,180
+                db 181,181,181,180,180,180,180,180,180,180,180,179,179,179,179,179
+                db 178,178,178,177,177,177,177,176,176,176,176,175,175,175,175,175
 
 ; Kuu, 48x48 pikseliä
 KUURIVI:        equ 1
