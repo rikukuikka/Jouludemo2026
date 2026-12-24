@@ -7,7 +7,8 @@
 ;  Kuu ja teksti ovat taustagrafiikkaa, joten kaikki 32 spriteä ovat
 ;  lumihiutaleita. Hiutaleen "kärki" on spriten alin keskimmäinen
 ;  pikseli (sarake 3, rivi 7). Kun kärki osuu tekstiin, lumeen tai
-;  alalaitaan, sprite vapautuu ja kärjen kohdalle jää valkoinen pikseli.
+;  alalaitaan, sprite vapautuu ja tilalle jää valkoinen 3x3-plusmerkki,
+;  jonka alin pikseli on kärjen kohdalla.
 ; =====================================================================
 
 ; ---- Säädettävät arvot ----------------------------------------------
@@ -64,13 +65,14 @@ H_ASKEL:        equ 5           ; heilahduksen nopeus (2-5)
 H_KUVIO:        equ 6           ; spriten kuvio (0-2)
 
 ATTR:           equ 0F100h      ; sprite-attribuutit, 32 * 4 tavua
+JONOKOKO:       equ 64          ; näin monta pikseliä ehtii VRAMiin pystypaluussa
 PIKSELIT:       equ 0F180h      ; jono: VRAM-osoite (2) + tavu (1)
-PIKSELEITA:     equ 0F1E0h      ; jonon pituus
-JONOLOPPU:      equ 0F1E1h      ; osoitin jonon loppuun
-SARAKKEET:      equ 0F1E3h      ; 32 sarakkeen "pussi"
-SARAKKEITA:     equ 0F203h      ; käyttämättömiä sarakkeita jäljellä
-SIEMEN:         equ 0F204h      ; satunnaisluku
-AJASTIN:        equ 0F206h      ; pikseleitä seuraavaan hiutaleeseen
+PIKSELEITA:     equ PIKSELIT+JONOKOKO*3 ; jonon pituus
+JONOLOPPU:      equ PIKSELEITA+1 ; osoitin jonon loppuun
+SARAKKEET:      equ JONOLOPPU+2 ; 32 sarakkeen "pussi"
+SARAKKEITA:     equ SARAKKEET+32 ; käyttämättömiä sarakkeita jäljellä
+SIEMEN:         equ SARAKKEITA+1 ; satunnaisluku
+AJASTIN:        equ SIEMEN+2    ; pikseleitä seuraavaan hiutaleeseen
 MUUTTUJAT:      equ HIUTALEET
 MUUTTUJIA:      equ AJASTIN+1-HIUTALEET
 PINO:           equ 0F380h
@@ -294,12 +296,35 @@ putoa:          ld (ix+H_Y),e
 
 osuma_alla:     dec e
 osuma:          ld a,e
-                cp LUMIRAJA+1
+                cp LUMIRAJA+2           ; plussa yltää kaksi riviä ylemmäs
                 jp c,aloita             ; ruutu täynnä lunta, alusta
+                ld a,(PIKSELEITA)
+                cp JONOKOKO-4           ; mahtuuko plussa vielä jonoon?
+                ret nc                  ; ei, hiutale odottaa seuraavaan ruutuun
                 ld a,VALUMA
                 or a
                 call nz,valuta
+                ld (ix+H_TILA),0        ; sprite vapautuu
+
+; Plusmerkki, jonka alin pikseli on kärjen kohdalla (D = sarake, E = rivi)
+                call valkaise           ; alin
+                dec e
+                call valkaise           ; keskikohta
+                ld a,d
+                or a
+                jr z,plus1              ; ruudun vasen reuna
+                dec d
+                call valkaise
+                inc d
+plus1:          inc d
+                call nz,valkaise        ; 0 = ruudun oikea reuna
+                dec d
+                dec e                   ; ylin
+; Valkaisee pikselin D,E varjossa ja vie sen jonoon. DE säilyy.
+valkaise:
                 call pikseli            ; HL = varjo-osoite, C = bitti
+                ret nz                  ; on jo valkoinen
+                push de
                 ld a,(hl)
                 or c
                 ld (hl),a
@@ -318,7 +343,7 @@ osuma:          ld a,e
                 ld (JONOLOPPU),hl
                 ld hl,PIKSELEITA
                 inc (hl)
-                ld (ix+H_TILA),0        ; sprite vapautuu
+                pop de
                 ret
 
 ; Valuttaa lumipikseliä (D = sarake, E = rivi) viistoon alaspäin
