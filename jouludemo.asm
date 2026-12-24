@@ -25,6 +25,8 @@ VALUMA:         equ 0           ; 0 = lumi jää tarkalleen osumakohtaan
                 endif
 TAYTTO:         equ 8           ; plussan haaran alta täytetään enintään näin monta
                                 ; pikseliä; syvemmän kuopan päälle ei tule haaraa
+TEKSTIVARI:     equ 8           ; tekstin väri aluksi (8 = punainen, 15 = valkoinen);
+                                ; 8 pikselin pätkä valkenee, kun siihen osuu lunta
 LUMIRAJA:       equ 64          ; kun lumi yltää tälle riville, alkaa alusta
                                 ; (jaollinen 8:lla, kuun alareunan alapuolella)
 
@@ -68,7 +70,7 @@ H_ASKEL:        equ 5           ; heilahduksen nopeus (2-5)
 H_KUVIO:        equ 6           ; spriten kuvio (0-2)
 
 ATTR:           equ 0F100h      ; sprite-attribuutit, 32 * 4 tavua
-JONOKOKO:       equ 64          ; näin monta pikseliä ehtii VRAMiin pystypaluussa
+JONOKOKO:       equ 48          ; näin monta pikseliä ehtii VRAMiin pystypaluussa
 PIKSELIT:       equ 0F180h      ; jono: VRAM-osoite (2) + tavu (1)
 PIKSELEITA:     equ PIKSELIT+JONOKOKO*3 ; jonon pituus
 JONOLOPPU:      equ PIKSELEITA+1 ; osoitin jonon loppuun
@@ -180,6 +182,10 @@ kuu1:           push bc
                 ld de,VKUVIOT+TEKSTIRIVI*256
                 ld bc,TEKSTIKORKEUS*256
                 call LDIRVM
+                ld hl,VVARIT+TEKSTIRIVI*256
+                ld bc,TEKSTIKORKEUS*256
+                ld a,TEKSTIVARI*16+1    ; tekstin väri mustalla
+                call FILVRM
 
                 ld hl,VARJO             ; sama teksti osumatarkistusta varten
                 ld de,VARJO+1
@@ -228,15 +234,24 @@ vie_vram:
                 jr z,vie2
                 ld b,a
                 ld hl,PIKSELIT
-vie1:           ld a,(hl)
+vie1:           ld e,(hl)
                 inc hl
+                ld d,(hl)
+                inc hl
+                ld a,e                  ; kuviotavu
                 out (VDPCTRL),a
-                ld a,(hl)
-                inc hl
+                ld a,d
                 or 40h
                 out (VDPCTRL),a
                 ld a,(hl)
                 inc hl
+                out (VDPDATA),a
+                ld a,e                  ; saman pätkän väri valkoiseksi
+                out (VDPCTRL),a
+                ld a,d
+                or VVARIT/256+40h
+                out (VDPCTRL),a
+                ld a,0F1h
                 out (VDPDATA),a
                 djnz vie1
                 xor a
